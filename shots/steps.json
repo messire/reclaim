@@ -1,0 +1,9 @@
+[
+ {"shot":"00-start","wait":1500},
+ {"click":[60,35],"wait":1500,"shot":"01-overview"},
+ {"click":[154,35],"wait":2500,"shot":"02-processes"},
+ {"click":[255,35],"wait":1500,"shot":"03-disk"},
+ {"click":[348,35],"wait":1500,"shot":"04-cleanup"},
+ {"click":[440,35],"wait":1500,"shot":"05-duplicates"},
+ {"click":[953,35],"wait":1500,"shot":"06-settings"}
+]

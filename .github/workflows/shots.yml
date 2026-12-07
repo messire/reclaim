@@ -1,0 +1,22 @@
+name: Screenshots
+on:
+  push:
+    branches: [claude/project-thread-7xq5hu]
+    paths: ['shots/**', '.github/workflows/shots.yml']
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked -p reclaim-app
+      - run: pwsh -File shots/run.ps1
+      - if: always()
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shots/out
+          git commit -m "shots: output [skip ci]" ; git push origin HEAD:${{ github.ref_name }}
