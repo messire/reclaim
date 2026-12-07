@@ -1,9 +1,167 @@
 [
- {"shot":"00-start","wait":1500},
- {"click":[60,35],"wait":1500,"shot":"01-overview"},
- {"click":[154,35],"wait":2500,"shot":"02-processes"},
- {"click":[255,35],"wait":1500,"shot":"03-disk"},
- {"click":[348,35],"wait":1500,"shot":"04-cleanup"},
- {"click":[440,35],"wait":1500,"shot":"05-duplicates"},
- {"click":[953,35],"wait":1500,"shot":"06-settings"}
+ {
+  "click": [
+   60,
+   35
+  ],
+  "wait": 1000
+ },
+ {
+  "click": [
+   25,
+   316
+  ],
+  "wait": 2500,
+  "shot": "01-overview"
+ },
+ {
+  "click": [
+   953,
+   35
+  ],
+  "wait": 1500
+ },
+ {
+  "click": [
+   223,
+   181
+  ],
+  "wait": 500
+ },
+ {
+  "type": "Runner.Worker.exe{ENTER}Runner.Listener.exe{ENTER}pwsh.exe{ENTER}powershell.exe{ENTER}WindowsTerminal.exe{ENTER}cmd.exe{ENTER}conhost.exe{ENTER}dotnet.exe{ENTER}node.exe{ENTER}git.exe{ENTER}cargo.exe{ENTER}rustc.exe{ENTER}Runner.Server.exe{ENTER}dockerd.exe{ENTER}provjobd.exe",
+  "wait": 500
+ },
+ {
+  "click": [
+   46,
+   464
+  ],
+  "wait": 1500,
+  "shot": "x-settings-saved"
+ },
+ {
+  "click": [
+   154,
+   35
+  ],
+  "wait": 3000
+ },
+ {
+  "click": [
+   16,
+   69
+  ],
+  "wait": 2500,
+  "shot": "02-processes"
+ },
+ {
+  "click": [
+   255,
+   35
+  ],
+  "wait": 1500
+ },
+ {
+  "click": [
+   92,
+   69
+  ],
+  "wait": 1200,
+  "shot": "x-folder-mode"
+ },
+ {
+  "click": [
+   300,
+   85
+  ],
+  "wait": 400
+ },
+ {
+  "type": "D:\\Data",
+  "wait": 500
+ },
+ {
+  "click": [
+   943,
+   85
+  ],
+  "wait": 15000,
+  "shot": "x-scanned"
+ },
+ {
+  "click": [
+   91,
+   266
+  ],
+  "wait": 2500,
+  "shot": "03-disk-treemap"
+ },
+ {
+  "click": [
+   985,
+   182
+  ],
+  "wait": 2500,
+  "shot": "04-disk-icicle"
+ },
+ {
+  "click": [
+   932,
+   182
+  ],
+  "wait": 1000
+ },
+ {
+  "click": [
+   348,
+   35
+  ],
+  "wait": 1500
+ },
+ {
+  "click": [
+   58,
+   69
+  ],
+  "wait": 20000,
+  "shot": "x-examined"
+ },
+ {
+  "click": [
+   39,
+   126
+  ],
+  "wait": 600
+ },
+ {
+  "click": [
+   39,
+   403
+  ],
+  "wait": 600
+ },
+ {
+  "click": [
+   97,
+   397
+  ],
+  "wait": 2000,
+  "shot": "05-cleanup"
+ },
+ {
+  "click": [
+   440,
+   35
+  ],
+  "wait": 1500
+ },
+ {
+  "click": [
+   91,
+   69
+  ],
+  "wait": 20000,
+  "shot": "06-duplicates"
+ }
 ]
