@@ -9,11 +9,11 @@ function Age($path, $d) { (Get-Item $path).LastWriteTime = (Get-Date).AddDays(-$
 
 Big "$root\Videos\trip-to-montenegro.mp4" 2310; Big "$root\Videos\birthday-2025.mp4" 1640; Big "$root\Videos\drone\coast-4k.mov" 2980
 foreach ($i in 1..18) { Big "$root\Videos\clips\clip-$i.mp4" (40 + $i * 7) }
-Big "$root\Games\Racing\data\content.pak" 2150; Big "$root\Games\Racing\data\textures.pak" 1330; Big "$root\Games\Racing\racing.exe" 96
+Big "$root\Games\Racing\data\content.pak" 2150; Big "$root\Games\Racing\data\textures.pak" 1330; Big "$root\Games\Racing\racing.exe" 97
 foreach ($i in 1..30) { Big "$root\Games\Puzzle\levels\level-$i.dat" (3 + $i) }
 Big "$root\Downloads\ubuntu-24.04-desktop-amd64.iso" 2870; Big "$root\Downloads\drivers.zip" 900; Big "$root\Downloads\setup-old.exe" 210
 foreach ($i in 1..15) { Small "$root\Downloads\docs\invoice-$i.pdf" (120 + $i * 13) }
-Big "$root\Backups\laptop-2024.zip" 1640; Big "$root\Backups\phone-2025.tar" 1130
+Big "$root\Backups\laptop-2024.zip" 1610; Big "$root\Backups\phone-2025.tar" 1130
 foreach ($i in 1..40) { Small "$root\Music\Album $([math]::Floor($i/10)+1)\track-$i.flac" (900 + $i * 37) }
 foreach ($i in 1..120) { Small "$root\Photos\2025\IMG_$(1000+$i).jpg" (350 + ($i * 53) % 900) }
 # Real duplicates: an old copy of some photos and music.
