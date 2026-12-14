@@ -42,7 +42,7 @@ See [docs/storage/ARCHITECTURE.md](docs/storage/ARCHITECTURE.md), [ADR-0004](doc
 
 ### Updates
 
-Settings → *Updates* chooses a channel. **Stable** (default) offers tested releases only. **Preview** offers test builds of new features before they reach Stable, or a newer Stable when there is one. Switching the channel checks at once; *Check for updates automatically* also checks shortly after start and once a day. Nothing is installed until you press *Install*: the installer is checked against the release's `SHA256SUMS`, installed over the current version, and Reclaim restarts with your settings. Switching from Preview back to Stable offers *Back to Stable X.Y.Z* when the preview is newer, after a confirmation, without reinstalling by hand. A portable copy gets a link to the release page instead. See [ADR-0005](docs/adr/0005-updates.md).
+Settings → *Updates* chooses a channel. **Stable** (default) offers tested releases only. **Preview** offers test builds of new features before they reach Stable, or a newer Stable when there is one. Switching the channel checks at once; *Check for updates automatically* also checks shortly after start and then every hour. Nothing is installed until you press *Install*: the installer is checked against the release's `SHA256SUMS`, installed over the current version, and Reclaim restarts with your settings. Switching from Preview back to Stable offers *Back to Stable X.Y.Z* when the preview is newer, after a confirmation, without reinstalling by hand. A portable copy gets a link to the release page instead. See [ADR-0005](docs/adr/0005-updates.md).
 
 ## What it does not do
 

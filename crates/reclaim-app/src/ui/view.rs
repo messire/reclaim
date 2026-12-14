@@ -1362,7 +1362,7 @@ slint::slint! {
                         wrap: word-wrap;
                     }
                     CheckBox {
-                        text: @tr("Check for updates automatically (GitHub, once a day)");
+                        text: @tr("Check for updates automatically (GitHub, at start and every hour)");
                         checked <=> root.u-auto;
                         toggled => { root.u-set-auto(self.checked); }
                     }

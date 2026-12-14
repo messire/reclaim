@@ -3,7 +3,7 @@
 Versions follow the rule in [README → Versioning](README.md#versioning): patch for fixes only, minor for new features (and, while 0.x, breaking changes), major from 1.0.0 for breaking changes.
 
 ## [0.4.0] — update channels
-- Settings → *Updates*: choose the **Stable** (default) or **Preview** channel. Reclaim checks GitHub Releases right after a switch, on *Check now*, and (unless turned off) shortly after start and once a day. A found update shows in Settings and in the status bar; *Install* downloads the installer, checks it against `SHA256SUMS`, installs it over the current version and restarts Reclaim with your settings.
+- Settings → *Updates*: choose the **Stable** (default) or **Preview** channel. Reclaim checks GitHub Releases right after a switch, on *Check now*, and (unless turned off) shortly after start and then every hour. A found update shows in Settings and in the status bar; *Install* downloads the installer, checks it against `SHA256SUMS`, installs it over the current version and restarts Reclaim with your settings.
 - Going from Preview back to Stable offers *Back to Stable X.Y.Z* when the preview is newer, after a confirmation, without reinstalling by hand.
 - Preview releases are tagged `vX.Y.Z-preview.N` and published as pre-releases by the release workflow, which also checks that the tag matches the version.
 - Network access is limited to this update check, on Windows' own WinHTTP (ADR-0005); everything else stays offline.

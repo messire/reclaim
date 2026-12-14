@@ -61,7 +61,7 @@ impl Channel {
 pub struct UpdateSettings {
     /// Channel to follow.
     pub channel: Channel,
-    /// Check once shortly after start and then once a day while running.
+    /// Check once shortly after start and then every hour while running.
     pub check_automatically: bool,
 }
 
@@ -456,6 +456,15 @@ impl UpdateState {
         matches!(self.phase, Phase::Downloading(_) | Phase::Installing(_))
     }
 
+    /// A timed check: like [`Self::check`], but it never closes the rollback confirmation
+    /// the user is looking at.
+    pub fn auto_check(&mut self) -> Action {
+        if self.confirm_open {
+            return Action::None;
+        }
+        self.check()
+    }
+
     /// Starts a check unless a download or install is under way.
     pub fn check(&mut self) -> Action {
         if self.busy() {
@@ -837,6 +846,12 @@ mod tests {
         assert!(view.badge.is_empty(), "a rollback is not advertised");
         // The rollback needs confirmation; cancelling changes nothing.
         assert_eq!(st.act(), Action::None);
+        assert!(st.view().confirm_open);
+        assert_eq!(
+            st.auto_check(),
+            Action::None,
+            "timer leaves the dialog alone"
+        );
         assert!(st.view().confirm_open);
         st.dismiss();
         assert!(!st.view().confirm_open);

@@ -380,7 +380,7 @@ fn run_update_action(action: Action) {
     }
 }
 
-/// While automatic checks are on: one check shortly after start, then one a day.
+/// While automatic checks are on: one check shortly after start, then one every hour.
 fn arm_update_checks() {
     with(|a| {
         if !a.update.settings().check_automatically {
@@ -395,18 +395,18 @@ fn arm_update_checks() {
             slint::TimerMode::SingleShot,
             Duration::from_secs(20),
             || {
-                update_intent(|u| (false, u.check()));
+                update_intent(|u| (false, u.auto_check()));
             },
         );
-        let daily = slint::Timer::default();
-        daily.start(
+        let hourly = slint::Timer::default();
+        hourly.start(
             slint::TimerMode::Repeated,
-            Duration::from_secs(24 * 60 * 60),
+            Duration::from_secs(60 * 60),
             || {
-                update_intent(|u| (false, u.check()));
+                update_intent(|u| (false, u.auto_check()));
             },
         );
-        a.update_timers = Some((first, daily));
+        a.update_timers = Some((first, hourly));
     });
 }
 
