@@ -19,8 +19,12 @@ use serde::{Deserialize, Serialize};
 
 /// GitHub repository that publishes the releases.
 pub const REPO: &str = "messire/reclaim";
-/// Release list (newest first). Unauthenticated: 60 requests per hour per address.
-pub const RELEASES_URL: &str = "https://api.github.com/repos/messire/reclaim/releases?per_page=30";
+/// Release list, newest first (one page of 100). Unauthenticated: 60 requests per hour per
+/// address.
+pub const RELEASES_URL: &str = "https://api.github.com/repos/messire/reclaim/releases?per_page=100";
+/// The newest Stable (GitHub's "latest": published, not a pre-release), fetched as well so
+/// a long run of previews cannot push the last Stable off the list page.
+pub const LATEST_URL: &str = "https://api.github.com/repos/messire/reclaim/releases/latest";
 /// Settings file next to `settings.toml`. A separate file, so versions without update
 /// channels neither read nor rewrite it.
 pub const FILE: &str = "update.toml";
@@ -285,6 +289,23 @@ pub fn parse_releases(json: &str) -> Result<Vec<Release>, String> {
             })
         })
         .collect())
+}
+
+/// [`parse_releases`] for the single release object of `releases/latest`.
+pub fn parse_release(json: &str) -> Result<Vec<Release>, String> {
+    let one: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| format!("unexpected answer from GitHub: {e}"))?;
+    parse_releases(&serde_json::Value::Array(vec![one]).to_string())
+}
+
+/// Both answers together, each release once.
+pub fn merge(mut list: Vec<Release>, latest: Vec<Release>) -> Vec<Release> {
+    for r in latest {
+        if !list.iter().any(|l| l.tag == r.tag) {
+            list.push(r);
+        }
+    }
+    list
 }
 
 /// What a check found.
@@ -747,6 +768,21 @@ mod tests {
         assert_eq!(r.setup_size, 7);
         assert_eq!(r.sums_url.as_deref(), Some("https://x/sums"));
         assert!(parse_releases("{\"message\":\"rate limited\"}").is_err());
+
+        // `releases/latest` answers one object; it adds the Stable the list page missed.
+        let latest = parse_release(
+            r#"{"tag_name":"v0.3.2","prerelease":false,"html_url":"https://s","assets":[
+              {"name":"reclaim-0.3.2-windows-x64-setup.exe","browser_download_url":"https://x/s2","size":1}]}"#,
+        )
+        .unwrap();
+        assert_eq!(latest.len(), 1);
+        let all = merge(rs.clone(), latest.clone());
+        assert_eq!(all.len(), 2);
+        assert_eq!(merge(all.clone(), latest).len(), 2, "no duplicates");
+        assert_eq!(
+            choose(&all, &v("0.4.0-preview.1"), Channel::Stable),
+            Offer::Rollback(all[1].clone())
+        );
     }
 
     #[test]

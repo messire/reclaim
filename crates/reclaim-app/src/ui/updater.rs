@@ -172,11 +172,27 @@ fn get(url: &str, max: usize) -> Result<Vec<u8>, String> {
     Ok(body)
 }
 
-/// Installable releases, newest first as GitHub lists them.
+fn get_text(url: &str) -> Result<String, String> {
+    String::from_utf8(get(url, MAX_JSON)?).map_err(|_| "unexpected answer from GitHub".to_owned())
+}
+
+/// Installable releases: the newest page of the list plus the newest Stable, which may be
+/// older than every release on that page.
 pub fn fetch_releases() -> Result<Vec<Release>, String> {
-    let body = get(update::RELEASES_URL, MAX_JSON)?;
-    let text = String::from_utf8(body).map_err(|_| "unexpected answer from GitHub".to_owned())?;
-    update::parse_releases(&text)
+    let list = update::parse_releases(&get_text(update::RELEASES_URL)?)?;
+    if list
+        .iter()
+        .any(|r| !r.prerelease && !r.version.is_prerelease())
+    {
+        return Ok(list);
+    }
+    // No Stable on the page: ask for it directly (404 when there is none at all).
+    let latest = match get_text(update::LATEST_URL) {
+        Ok(text) => update::parse_release(&text)?,
+        Err(e) if e.ends_with("HTTP 404") => Vec::new(),
+        Err(e) => return Err(e),
+    };
+    Ok(update::merge(list, latest))
 }
 
 fn sha256(data: &[u8]) -> Result<[u8; 32], String> {

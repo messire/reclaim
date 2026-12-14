@@ -53,6 +53,8 @@ struct App {
 
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
+    /// A verified installer to start once Reclaim has shut down (path, start with Windows).
+    static PENDING_SETUP: RefCell<Option<(std::path::PathBuf, bool)>> = const { RefCell::new(None) };
 }
 
 /// Runs `f` on the app unless it is already borrowed (a re-entrant toolkit callback,
@@ -357,16 +359,18 @@ fn run_update_action(action: Action) {
             std::thread::spawn(move || {
                 let result = updater::download(&release);
                 let _ = slint::invoke_from_event_loop(move || {
-                    let started =
-                        result.and_then(|setup| updater::launch(&setup, autostart::enabled()));
-                    let ok = started.is_ok();
+                    let ready = result.map(|setup| {
+                        PENDING_SETUP
+                            .with(|p| *p.borrow_mut() = Some((setup, autostart::enabled())));
+                    });
+                    let ok = ready.is_ok();
                     with(|a| {
-                        a.update.installed(started);
+                        a.update.installed(ready);
                         a.push_update();
                     });
                     if ok {
-                        // The installer waits for this process to exit before it replaces
-                        // the files, and starts the new version afterwards.
+                        // `run` starts the installer only after the engine has shut down
+                        // cleanly: setup force-closes any Reclaim still running.
                         quit();
                     }
                 });
@@ -673,6 +677,13 @@ pub fn run() -> i32 {
         e.shutdown();
     }
     drop(instance);
+    if let Some((setup, start_with_windows)) = PENDING_SETUP.with(|p| p.borrow_mut().take()) {
+        // Reclaim has stopped; setup replaces the files and starts the new version.
+        if let Err(e) = updater::launch(&setup, start_with_windows) {
+            eprintln!("reclaim: {e}");
+            return 1;
+        }
+    }
     code
 }
 
