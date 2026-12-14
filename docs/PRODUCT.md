@@ -70,7 +70,7 @@ Inspired by Roomy, but not intended as a one-to-one clone:
 
 - Prioritize low startup latency, small idle footprint, near-zero idle CPU and predictable resource use.
 - No required external managed runtime or embedded browser engine unless benchmarks justify it.
-- No mandatory network, account, telemetry, ads or background update service.
+- No mandatory network, account, telemetry, ads or background update service. The optional update check (ADR-0005) runs inside the app and can be turned off.
 - Reliable operation under access errors, process exits, permission boundaries and high system load.
 - Least privilege, explicit error handling, deterministic cleanup and testability.
 - Localization-ready UI. Avoid animation or periodic polling that increases idle load.

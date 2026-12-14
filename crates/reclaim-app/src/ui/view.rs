@@ -258,6 +258,8 @@ slint::slint! {
         in property <string> left;
         in property <string> right;
         in-out property <bool> on-right;
+        // Called after the user flips the switch (not when the property is set from code).
+        callback changed(bool);
         private property <color> lit: root.on-right ? Theme.amber : Theme.accent;
         min-height: 32px;
         horizontal-stretch: 0;
@@ -270,10 +272,11 @@ slint::slint! {
             key-pressed(e) => {
                 if (e.text == Key.Return || e.text == Key.Space) {
                     root.on-right = !root.on-right;
+                    root.changed(root.on-right);
                     return accept;
                 }
-                if (e.text == Key.LeftArrow) { root.on-right = false; return accept; }
-                if (e.text == Key.RightArrow) { root.on-right = true; return accept; }
+                if (e.text == Key.LeftArrow) { root.on-right = false; root.changed(false); return accept; }
+                if (e.text == Key.RightArrow) { root.on-right = true; root.changed(true); return accept; }
                 return reject;
             }
         }
@@ -332,6 +335,7 @@ slint::slint! {
                 } else {
                     root.on-right = !root.on-right;
                 }
+                root.changed(root.on-right);
             }
         }
     }
@@ -887,6 +891,25 @@ slint::slint! {
         callback save-settings();
         callback revert-settings();
 
+        // Updates (Settings, ADR-0005). Applied at once, without Save.
+        in-out property <bool> u-preview;
+        in-out property <bool> u-auto: true;
+        in property <string> u-status;
+        in property <string> u-action;
+        in property <bool> u-can-check: true;
+        in property <string> u-badge;
+        in property <bool> u-confirm-open;
+        in property <string> u-confirm-title;
+        in property <string> u-confirm-body;
+        in property <string> u-confirm-ok;
+        callback u-set-channel(bool);
+        callback u-set-auto(bool);
+        callback u-check();
+        callback u-act();
+        callback u-confirm();
+        callback u-dismiss();
+        callback u-show();
+
         // Storage: disk usage (page 4).
         in property <[string]> st-drive-titles;
         in property <[DriveItem]> st-drives;
@@ -1316,6 +1339,48 @@ slint::slint! {
                         FlatButton { text: @tr("Revert"); clicked => { root.revert-settings(); } }
                         FlatButton { text: @tr("Clear history and logs"); clicked => { root.clear-history(); } }
                         Text { text: root.settings-message; color: Theme.muted; vertical-alignment: center; }
+                    }
+                    Rectangle { height: 4px; }
+                    Caption { label: @tr("Updates"); font-size: 12px; }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 12px;
+                        Text { text: @tr("Channel"); color: Theme.muted; vertical-alignment: center; }
+                        ModeSwitch {
+                            left: "Stable";
+                            right: "Preview";
+                            on-right <=> root.u-preview;
+                            changed(p) => { root.u-set-channel(p); }
+                        }
+                    }
+                    Text {
+                        text: root.u-preview
+                            ? @tr("Preview: test builds of new features before they reach Stable. Switching back to Stable offers the latest Stable, after you confirm.")
+                            : @tr("Stable: tested releases only.");
+                        color: Theme.dim;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                    CheckBox {
+                        text: @tr("Check for updates automatically (GitHub, at start and every hour)");
+                        checked <=> root.u-auto;
+                        toggled => { root.u-set-auto(self.checked); }
+                    }
+                    Text { text: root.u-status; color: Theme.muted; wrap: word-wrap; }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 10px;
+                        if root.u-action != "" : FlatButton {
+                            text: root.u-action;
+                            primary: true;
+                            enabled: root.u-can-check;
+                            clicked => { root.u-act(); }
+                        }
+                        FlatButton {
+                            text: @tr("Check now");
+                            enabled: root.u-can-check;
+                            clicked => { root.u-check(); }
+                        }
                     }
                   }
                   VerticalLayout {
@@ -1755,7 +1820,7 @@ slint::slint! {
                         letter-spacing: Theme.spacing;
                     }
                     Text {
-                        text: @tr("Trims the working sets of eligible processes on request and reports what changed, including what did not. Nothing leaves this computer.");
+                        text: @tr("Trims the working sets of eligible processes on request and reports what changed, including what did not. Nothing leaves this computer; the only network request is the update check (Settings → Updates).");
                         color: Theme.text;
                         wrap: word-wrap;
                     }
@@ -1799,6 +1864,13 @@ slint::slint! {
                         overflow: elide;
                         horizontal-stretch: 1;
                         preferred-width: 0;
+                    }
+                    if root.u-badge != "" && root.page != 2 : Link {
+                        text: root.u-badge;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                        horizontal-stretch: 0;
+                        clicked => { root.u-show(); }
                     }
                     // Disk scan progress or result: always on Disk usage, elsewhere only
                     // while a scan runs.
@@ -1852,6 +1924,27 @@ slint::slint! {
                             text: root.plan-can-start ? @tr("Cancel") : @tr("Close");
                             clicked => { root.dismiss(); }
                         }
+                    }
+                }
+            }
+        }
+        if root.u-confirm-open : Rectangle {
+            background: #000000a0;
+            TouchArea {}
+            Panel {
+                width: min(parent.width - 40px, 520px);
+                height: u-dialog.preferred-height;
+                border-color: Theme.amber;
+                u-dialog := VerticalLayout {
+                    padding: 20px;
+                    spacing: 12px;
+                    Text { text: root.u-confirm-title; wrap: word-wrap; color: Theme.text; font-weight: 700; }
+                    Text { text: root.u-confirm-body; wrap: word-wrap; color: Theme.muted; }
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 10px;
+                        FlatButton { text: root.u-confirm-ok; primary: true; clicked => { root.u-confirm(); } }
+                        FlatButton { text: @tr("Cancel"); clicked => { root.u-dismiss(); } }
                     }
                 }
             }

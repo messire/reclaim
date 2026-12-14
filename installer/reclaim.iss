@@ -17,6 +17,11 @@
 #ifndef OutputDir
   #define OutputDir "."
 #endif
+; Numeric X.Y.Z for the file version resource: a preview's AppVersion such as
+; 0.4.0-preview.1 is not a valid file version.
+#ifndef FileVersion
+  #define FileVersion AppVersion
+#endif
 
 ; NEVER change this GUID: it is how a new version recognises the installed one.
 #define AppGuid "09543C3B-C0B8-43FA-BC08-E11A6FB50CD4"
@@ -34,7 +39,7 @@ AppVerName=Reclaim {#AppVersion}
 AppPublisher=Reclaim
 AppPublisherURL=https://github.com/messire/reclaim
 AppSupportURL=https://github.com/messire/reclaim/issues
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#FileVersion}
 VersionInfoProductName=Reclaim
 DefaultDirName={autopf}\Reclaim
 DefaultGroupName=Reclaim
@@ -102,6 +107,9 @@ Root: HKCU; Subkey: "{#ApprovedKey}"; ValueType: none; ValueName: "{#RunValue}";
 
 [Run]
 Filename: "{app}\reclaim.exe"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
+; Update from inside the app (Settings → Updates): the app runs this setup with /SILENT
+; /RELAUNCH=1 and exits; the new version is started again when the files are in place.
+Filename: "{app}\reclaim.exe"; Flags: nowait; Check: RelaunchAfterUpdate
 
 [Code]
 const
@@ -153,6 +161,12 @@ begin
     Result := Released(Path);
     I := I + 1;
   end;
+end;
+
+{ Set by the app's updater; a silent install from a script does not start Reclaim. }
+function RelaunchAfterUpdate(): Boolean;
+begin
+  Result := WizardSilent() and (ExpandConstant('{param:RELAUNCH|0}') = '1');
 end;
 
 function PreviousDir(): String;

@@ -26,12 +26,12 @@ Ordered by priority when they conflict:
             │       └──commands──────────▶│──▶ %LOCALAPPDATA%\Reclaim\        │
             │                                  settings.toml, history.jsonl   │
             └─────────────────────────────────────────────────────────────────┘
-  No network. No service. No resident helper. No driver. No telemetry.
+  No service. No resident helper. No driver. No telemetry. Network: update check only.
 ```
 
 - One executable, one process, started on demand (optional user-level autostart later).
 - No Windows service, scheduled task, helper process or kernel component in the MVP.
-- No network access at all: no update check, no crash upload. Updates are manual.
+- No network access except the update check (ADR-0005): HTTPS GET to GitHub Releases through WinHTTP, which the user can turn off. No crash upload, no telemetry.
 
 ## 3. Logical architecture
 
@@ -305,7 +305,7 @@ No animations except progress indication during a run. No charts in the MVP (avo
 
 - Stored: image names, PIDs, numbers, error codes. Not stored: full paths, command lines, window titles, user names.
 - Uninstall/portable removal = delete the folder.
-- No data leaves the machine. There is no network code in the binary (verified by a dependency audit and a CI check that no networking crate is linked).
+- No data leaves the machine. The only network code is the update check (ADR-0005), on Windows' own WinHTTP; no networking crate is linked (verified by `cargo deny`).
 - Release builds keep `panic = "unwind"` so the engine can contain a failing command (§7); a panic hook writes a short local note to the log. Nothing is uploaded.
 - "Keep run history" setting (default on) and "Clear history and logs" button (review F26).
 

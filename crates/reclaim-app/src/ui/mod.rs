@@ -11,6 +11,7 @@
 mod autostart;
 mod icons;
 mod storage;
+mod updater;
 mod view;
 mod win;
 
@@ -20,6 +21,7 @@ use std::time::Duration;
 
 use slint::{ComponentHandle, ModelRc, VecModel};
 
+use reclaim_app::update::{Action, Channel, UpdateSettings, UpdateState};
 use reclaim_app::vm::{AppState, Column, Dirty, Reaction, Screen, SettingsForm, TrayState};
 use reclaim_core::outcome::RunMode;
 use reclaim_engine::{Command, EngineHandle, Event, StdClock, Store, spawn};
@@ -43,10 +45,16 @@ struct App {
     storage_message: String,
     /// Frees the disk index after the window has been hidden for a while.
     release_timer: Option<slint::Timer>,
+    /// Update channel, checks and installs (ADR-0005).
+    update: UpdateState,
+    /// Automatic update checks while they are on.
+    update_timers: Option<(slint::Timer, slint::Timer)>,
 }
 
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
+    /// A verified installer to start once Reclaim has shut down (path, start with Windows).
+    static PENDING_SETUP: RefCell<Option<(std::path::PathBuf, bool)>> = const { RefCell::new(None) };
 }
 
 /// Runs `f` on the app unless it is already borrowed (a re-entrant toolkit callback,
@@ -173,6 +181,29 @@ impl App {
             w.set_s_autostart(autostart::enabled());
             w.set_settings_message(self.settings_message.as_str().into());
         }
+        if d.settings || d.screen {
+            self.push_update();
+        }
+    }
+
+    /// Pushes the update section and the status bar note.
+    fn push_update(&self) {
+        let Some(w) = &self.window else { return };
+        let v = self.update.view();
+        w.set_u_preview(v.preview);
+        w.set_u_auto(v.automatic);
+        w.set_u_status(v.status.into());
+        w.set_u_action(v.action.into());
+        w.set_u_can_check(v.can_check);
+        w.set_u_badge(v.badge.into());
+        w.set_u_confirm_open(v.confirm_open);
+        w.set_u_confirm_title(v.confirm_title.into());
+        w.set_u_confirm_body(v.confirm_body.into());
+        w.set_u_confirm_ok(v.confirm_ok.into());
+    }
+
+    fn save_update_settings(&self) {
+        let _ = self.update.settings().save(&Store::default_dir());
     }
 
     fn form(w: &MainWindow) -> SettingsForm {
@@ -260,12 +291,136 @@ fn build() -> Option<MainWindow> {
             });
         });
     });
+    w.on_u_set_channel(|preview| {
+        let channel = if preview {
+            Channel::Preview
+        } else {
+            Channel::Stable
+        };
+        update_intent(|u| {
+            let (changed, action) = u.set_channel(channel);
+            (changed, action)
+        });
+    });
+    w.on_u_set_auto(|on| {
+        update_intent(|u| (u.set_automatic(on), Action::None));
+        arm_update_checks();
+    });
+    w.on_u_check(|| update_intent(|u| (false, u.check())));
+    w.on_u_act(|| update_intent(|u| (false, u.act())));
+    w.on_u_confirm(|| update_intent(|u| (false, u.confirm())));
+    w.on_u_dismiss(|| {
+        update_intent(|u| {
+            u.dismiss();
+            (false, Action::None)
+        })
+    });
+    w.on_u_show(|| act(|s| s.show(Screen::Settings)));
     // Close (X) goes to the tray (owner decision Q5).
     w.window().on_close_requested(|| {
         hide_window();
         slint::CloseRequestResponse::HideWindow
     });
     Some(w)
+}
+
+/// Applies an update intent: saves the settings if they changed, shows the result and
+/// starts what it asks for.
+fn update_intent(f: impl FnOnce(&mut UpdateState) -> (bool, Action)) {
+    let action = with(|a| {
+        let (changed, action) = f(&mut a.update);
+        if changed {
+            a.save_update_settings();
+        }
+        a.push_update();
+        action
+    });
+    if let Some(action) = action {
+        run_update_action(action);
+    }
+}
+
+/// Network work runs on a worker thread; its result comes back on the event loop.
+fn run_update_action(action: Action) {
+    match action {
+        Action::None => {}
+        Action::Check(serial) => {
+            std::thread::spawn(move || {
+                let result = updater::fetch_releases();
+                let _ = slint::invoke_from_event_loop(move || {
+                    with(|a| {
+                        a.update.checked(serial, result);
+                        a.push_update();
+                    });
+                });
+            });
+        }
+        Action::Install(release) => {
+            std::thread::spawn(move || {
+                let result = updater::download(&release);
+                let _ = slint::invoke_from_event_loop(move || {
+                    let ready = result.map(|setup| {
+                        PENDING_SETUP
+                            .with(|p| *p.borrow_mut() = Some((setup, autostart::enabled())));
+                    });
+                    let ok = ready.is_ok();
+                    with(|a| {
+                        a.update.installed(ready);
+                        a.push_update();
+                    });
+                    if ok {
+                        // `run` starts the installer only after the engine has shut down
+                        // cleanly: setup force-closes any Reclaim still running.
+                        quit();
+                    }
+                });
+            });
+        }
+        Action::OpenPage(url) => updater::open_page(&url),
+    }
+}
+
+/// While automatic checks are on: one check shortly after start, then one every hour.
+fn arm_update_checks() {
+    with(|a| {
+        if !a.update.settings().check_automatically {
+            a.update_timers = None;
+            return;
+        }
+        if a.update_timers.is_some() {
+            return;
+        }
+        let first = slint::Timer::default();
+        first.start(
+            slint::TimerMode::SingleShot,
+            Duration::from_secs(20),
+            || {
+                update_intent(|u| (false, u.auto_check()));
+            },
+        );
+        let hourly = slint::Timer::default();
+        hourly.start(
+            slint::TimerMode::Repeated,
+            Duration::from_secs(60 * 60),
+            || {
+                update_intent(|u| (false, u.auto_check()));
+            },
+        );
+        a.update_timers = Some((first, hourly));
+    });
+}
+
+/// Stops all work and leaves the event loop (tray Quit, or an update being installed).
+fn quit() {
+    let engine = with(|a| {
+        a.window.take();
+        a.engine.take()
+    })
+    .flatten();
+    if let Some(e) = engine {
+        e.shutdown(); // Stores a partial record if a run is in flight.
+    }
+    let _ = slint::quit_event_loop();
 }
 
 /// Asks DWM for a dark caption that matches the window background. The native window is
@@ -450,17 +605,7 @@ pub fn run() -> i32 {
             r
         });
     });
-    tray.on_quit(|| {
-        let engine = with(|a| {
-            a.window.take();
-            a.engine.take()
-        })
-        .flatten();
-        if let Some(e) = engine {
-            e.shutdown(); // Stores a partial record if a run is in flight.
-        }
-        let _ = slint::quit_event_loop();
-    });
+    tray.on_quit(quit);
 
     let engine = spawn(
         WindowsPlatform::new(),
@@ -494,8 +639,15 @@ pub fn run() -> i32 {
             watch_on: false,
             storage_message: String::new(),
             release_timer: None,
+            update: UpdateState::new(
+                UpdateSettings::load(&Store::default_dir()),
+                reclaim_core::VERSION,
+                updater::installed_by_installer(),
+            ),
+            update_timers: None,
         });
     });
+    arm_update_checks();
 
     instance.watch_activation(|| {
         let _ = slint::invoke_from_event_loop(open_window);
@@ -525,6 +677,13 @@ pub fn run() -> i32 {
         e.shutdown();
     }
     drop(instance);
+    if let Some((setup, start_with_windows)) = PENDING_SETUP.with(|p| p.borrow_mut().take()) {
+        // Reclaim has stopped; setup replaces the files and starts the new version.
+        if let Err(e) = updater::launch(&setup, start_with_windows) {
+            eprintln!("reclaim: {e}");
+            return 1;
+        }
+    }
     code
 }
 

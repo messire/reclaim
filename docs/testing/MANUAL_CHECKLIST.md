@@ -86,3 +86,18 @@ Record the build, VM, date and the result of each line (✓, ✗ with a note, or
 | 44 | Duplicates → Find, mark all copies of a group | The last copy cannot be marked; "One copy of every group always stays." | §5 |
 | 45 | Start Reclaim with "Run as administrator", Scan drive C: | Status says "fast NTFS scan"; totals agree with the unelevated scan within the size of files that changed | §5 |
 | 46 | Turn on Watch for changes, create a large file in a scanned folder | Within a few seconds the folder is rescanned and the file appears | §5 |
+
+## Updates (0.4.0)
+
+Needs published releases on GitHub: a Stable (`vX.Y.Z`) and a newer preview (`vX.Y+1.0-preview.1`), both built from 0.4.0 or later.
+
+| # | Step | Expected | ACC |
+|---|---|---|---|
+| 47 | Fresh install, open Settings | *Updates*: channel Stable, *Check for updates automatically* ticked; `update.toml` absent until something changes | — |
+| 48 | Install an older Stable, wait 20 s after start | Status bar shows "Update X.Y.Z available"; Settings says which version and offers *Install X.Y.Z* | — |
+| 49 | Press *Install X.Y.Z* | Status says downloading; Reclaim exits, a small setup progress window appears, the new version starts by itself; settings, history and *Start with Windows* are unchanged | — |
+| 50 | Switch the channel to Preview | A check starts at once; the preview is offered | — |
+| 51 | Install the preview, then switch back to Stable | "This preview … is newer than the latest Stable"; button *Back to Stable X.Y.Z* | — |
+| 52 | Press *Back to Stable X.Y.Z*, then Cancel | Nothing happens; pressing it again and confirming installs the Stable over the preview and restarts; Settings → Apps lists one Reclaim with the Stable version | — |
+| 53 | Turn off automatic checks, restart, disconnect the network, press *Check now* | No request at start; *Check now* says "Could not check for updates: …" and nothing else changes | — |
+| 54 | Run the portable `reclaim.exe` from the zip with an update available | The button is *Open release page* and opens the release in the browser; nothing is installed | — |

@@ -11,7 +11,7 @@ Reclaim is a lightweight, offline-first system utility for monitoring and reclai
 - **Safe and transparent.** Explain operations, their limitations and possible side effects. Prefer documented APIs and least privilege.
 - **User control.** Manual actions first; optional, conservative automation later.
 - **Portable architecture.** Windows is the initial target, with Linux and macOS considered in core interfaces and design.
-- **Offline and private.** No account, advertising, telemetry or mandatory network access.
+- **Offline and private.** No account, advertising, telemetry or mandatory network access. The only network request is the optional update check.
 
 ## Roadmap
 
@@ -40,6 +40,10 @@ Reclaim is a lightweight, offline-first system utility for monitoring and reclai
 
 See [docs/storage/ARCHITECTURE.md](docs/storage/ARCHITECTURE.md), [ADR-0004](docs/adr/0004-storage.md) and [benchmarks](docs/benchmarks/storage.md).
 
+### Updates
+
+Settings → *Updates* chooses a channel. **Stable** (default) offers tested releases only. **Preview** offers test builds of new features before they reach Stable, or a newer Stable when there is one. Switching the channel checks at once; *Check for updates automatically* also checks shortly after start and then every hour. Nothing is installed until you press *Install*: the installer is checked against the release's `SHA256SUMS`, installed over the current version, and Reclaim restarts with your settings. Switching from Preview back to Stable offers *Back to Stable X.Y.Z* when the preview is newer, after a confirmation, without reinstalling by hand. A portable copy gets a link to the release page instead. See [ADR-0005](docs/adr/0005-updates.md).
+
 ## What it does not do
 
 - It does not free committed memory, make programs faster, or "clean" RAM. Trimmed pages come back when processes use them, and the report shows this.
@@ -48,7 +52,7 @@ See [docs/storage/ARCHITECTURE.md](docs/storage/ARCHITECTURE.md), [ADR-0004](doc
 
 ## Privacy
 
-Reclaim works offline and has no account, telemetry or network access. Settings and run history stay in `%LOCALAPPDATA%\Reclaim` (`settings.toml`, `history.jsonl`, `storage.toml`, `cleanup-history.jsonl`; the cleanup history holds categories and byte counts, no file names). Only image names are stored, never paths or command lines. An error log is off by default. Settings → *Clear history and logs* deletes them.
+Reclaim works offline and has no account or telemetry. Its only network traffic is the update check (Settings → *Updates*, can be turned off): it asks GitHub for the list of Reclaim releases and, when you install one, downloads it. Nothing about your computer is sent. Settings and run history stay in `%LOCALAPPDATA%\Reclaim` (`settings.toml`, `history.jsonl`, `storage.toml`, `cleanup-history.jsonl`; the cleanup history holds categories and byte counts, no file names). Only image names are stored, never paths or command lines. An error log is off by default. Settings → *Clear history and logs* deletes them.
 
 ## Installing
 
@@ -86,6 +90,8 @@ Versions are `X.Y.Z` ([SemVer](https://semver.org)). A release bumps the most si
 - **X (major)**: 1.0.0 is set when the owner declares the product stable. After that, X goes up only for breaking changes, and new features go to Y.
 
 Changes collect under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md); a release renames that heading to the new version.
+
+**Release channels.** A Stable release is tagged `vX.Y.Z`. A preview of the next version is tagged `vX.Y.Z-preview.N` (N = 1, 2, …) with `version = "X.Y.Z-preview.N"` in `Cargo.toml`; `release.yml` marks it as pre-release, so only the Preview channel offers it, and refuses a tag that does not match `Cargo.toml`. SemVer orders `X.Y.Z-preview.N` below `X.Y.Z`, so the final release replaces every preview of it. A preview must not change the format of settings or history files in a way the latest Stable cannot read: such a change ships in a Stable release first (ADR-0005).
 
 ## Building
 

@@ -138,7 +138,10 @@ $out = Join-Path $root $OutDir
 New-Item -ItemType Directory -Force $out | Out-Null
 
 Step "Compiling the installer ($iscc)"
-& $iscc /Q "/DAppVersion=$version" "/DStageDir=$stage" "/DOutputDir=$out" installer\reclaim.iss
+# A preview (0.4.0-preview.1) keeps its full version in the name and AppVersion; the file
+# version resource takes only the numeric X.Y.Z.
+$fileVersion = ($version -split '[-+]')[0]
+& $iscc /Q "/DAppVersion=$version" "/DFileVersion=$fileVersion" "/DStageDir=$stage" "/DOutputDir=$out" installer\reclaim.iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed (exit code $LASTEXITCODE)." }
 $setup = Join-Path $out "$name-setup.exe"
 
