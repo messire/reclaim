@@ -3522,7 +3522,7 @@ dependencies = [
 
 [[package]]
 name = "reclaim-app"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "png",
  "raw-window-handle",
@@ -3533,14 +3533,16 @@ dependencies = [
  "reclaim-storage-core",
  "reclaim-storage-engine",
  "reclaim-storage-windows",
+ "serde",
  "serde_json",
  "slint",
+ "toml 0.9.12+spec-1.1.0",
  "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "reclaim-bench"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "reclaim-core",
  "reclaim-engine",
@@ -3554,7 +3556,7 @@ dependencies = [
 
 [[package]]
 name = "reclaim-cli"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "reclaim-core",
  "reclaim-engine",
@@ -3566,7 +3568,7 @@ dependencies = [
 
 [[package]]
 name = "reclaim-core"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "proptest",
  "serde",
@@ -3575,7 +3577,7 @@ dependencies = [
 
 [[package]]
 name = "reclaim-engine"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "reclaim-core",
  "reclaim-platform-fake",
@@ -3585,14 +3587,14 @@ dependencies = [
 
 [[package]]
 name = "reclaim-platform-fake"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "reclaim-core",
 ]
 
 [[package]]
 name = "reclaim-platform-windows"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "reclaim-core",
  "windows-sys 0.61.2",
@@ -3600,7 +3602,7 @@ dependencies = [
 
 [[package]]
 name = "reclaim-storage-core"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "proptest",
  "regex",
@@ -3609,7 +3611,7 @@ dependencies = [
 
 [[package]]
 name = "reclaim-storage-engine"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "blake3",
  "reclaim-storage-core",
@@ -3620,7 +3622,7 @@ dependencies = [
 
 [[package]]
 name = "reclaim-storage-windows"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "reclaim-storage-core",
  "reclaim-storage-engine",
@@ -4159,7 +4161,7 @@ dependencies = [
 
 [[package]]
 name = "spike-ui-slint"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "slint",
  "windows-sys 0.61.2",
@@ -4167,7 +4169,7 @@ dependencies = [
 
 [[package]]
 name = "spike-ui-win32"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "windows-sys 0.61.2",
 ]

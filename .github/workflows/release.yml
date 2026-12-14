@@ -2,6 +2,10 @@ name: Release
 
 # Tagged build (PLAN M6.3): push a tag `vX.Y.Z` to produce a draft GitHub release with the
 # installer, zip, SHA256SUMS and third-party notices. The draft is published by the owner by hand.
+#
+# Update channels (ADR-0005): `vX.Y.Z` is a Stable release; `vX.Y.Z-preview.N` is marked as
+# pre-release and is offered only on the Preview channel. The tag must match the version in
+# Cargo.toml (for a preview, `version = "X.Y.Z-preview.N"`).
 on:
   push:
     tags: ["v*"]
@@ -21,6 +25,20 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Tag matches the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $version = ((cargo metadata --format-version 1 --no-deps | ConvertFrom-Json).packages |
+            Where-Object { $_.name -eq "reclaim-app" }).version
+          if ($env:TAG -notmatch '^v\d+\.\d+\.\d+(-preview\.\d+)?$') {
+            throw "Tag $env:TAG: use vX.Y.Z for Stable or vX.Y.Z-preview.N for Preview."
+          }
+          if ("v$version" -ne $env:TAG) {
+            throw "Tag $env:TAG does not match the version $version in Cargo.toml."
+          }
       - name: Tests
         run: cargo test --workspace --locked
       - name: Build
@@ -62,6 +80,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           draft: true
+          # Preview tags become pre-releases: only the Preview channel offers them.
+          prerelease: ${{ contains(github.ref_name, '-preview.') }}
           files: |
             ${{ env.ZIP }}
             ${{ env.SETUP }}

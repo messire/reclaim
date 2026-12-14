@@ -83,6 +83,44 @@ pub const EN: &[(&str, &str)] = &[
         "settings.autostart_failed",
         "Settings saved, but start with Windows could not be changed (system error {code}).",
     ),
+    ("update.never", "Not checked yet."),
+    ("update.checking", "Checking for updates…"),
+    (
+        "update.up_to_date",
+        "Reclaim {version} is up to date ({channel}).",
+    ),
+    (
+        "update.available",
+        "Reclaim {version} is available ({channel}).",
+    ),
+    (
+        "update.rollback",
+        "This preview ({current}) is newer than the latest Stable, {version}. You can go back to Stable {version}; your settings are kept.",
+    ),
+    ("update.downloading", "Downloading Reclaim {version}…"),
+    (
+        "update.installing",
+        "Installing Reclaim {version}; Reclaim will restart.",
+    ),
+    ("update.failed", "Update failed: {error}"),
+    (
+        "update.check_failed",
+        "Could not check for updates: {error}",
+    ),
+    ("update.install", "Install {version}"),
+    ("update.back_to_stable", "Back to Stable {version}"),
+    ("update.open_page", "Open release page"),
+    (
+        "update.portable",
+        "This copy was not installed by the installer; download {version} from the release page.",
+    ),
+    ("update.badge", "Update {version} available"),
+    ("update.confirm_title", "Go back to Stable {version}?"),
+    (
+        "update.confirm_body",
+        "You are running preview {current}. Reclaim will download Stable {version}, install it over this version and restart. Settings, history and the disk index are kept. Features that exist only in the preview will be gone.",
+    ),
+    ("update.confirm_ok", "Install Stable {version}"),
     (
         "already_running",
         "Reclaim is already running; the open window was brought to the front.",
